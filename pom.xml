@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Eventium SDK for Kotlin.
+
+  ONE runtime dependency, and it is the language itself. kotlin-stdlib cannot
+  be avoided by a Kotlin library; everything above it is the JDK. Transport is
+  java.net.http, JSON is hand-written in Json.kt. Jackson, Gson and kotlinx
+  .serialization are all common sources of version conflict in a host
+  application, and a client library does not get to choose the application's
+  JSON stack.
+
+  Minimum JVM 17, matching the Java SDK: the oldest LTS still receiving
+  updates.
+
+  NOTE ON <scm>: OD-7 SCM half resolved 2026-12-09 — the SDK is distributed
+  from a public GitHub repository, so <scm> below names a reachable, verified
+  URL and PackageMetadataTest pins it present. The earlier deliberate absence
+  (the self-hosted Gitea answered 303 to a login page) is retired. The
+  ai.eventium namespace verification and the GPG signing key remain the
+  owner-exclusive Maven Central prerequisites (OD-7).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>ai.eventium</groupId>
+  <artifactId>eventium-kotlin</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>jar</packaging>
+
+  <name>Eventium SDK for Kotlin</name>
+  <description>Official Kotlin client for the Eventium API.</description>
+  <url>https://developer.eventium.ai/sdks/</url>
+
+  <scm>
+    <url>https://github.com/TitanCognitive/eventium-sdk-kotlin</url>
+    <connection>scm:git:https://github.com/TitanCognitive/eventium-sdk-kotlin.git</connection>
+    <developerConnection>scm:git:https://github.com/TitanCognitive/eventium-sdk-kotlin.git</developerConnection>
+  </scm>
+
+  <licenses>
+    <license>
+      <name>Apache-2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <organization>
+    <name>Titan Virtual Corp.</name>
+    <url>https://www.eventium.ai/contact</url>
+  </organization>
+
+  <developers>
+    <developer>
+      <name>Titan Virtual Corp.</name>
+      <email>info@titanvx.com</email>
+      <organization>Titan Virtual Corp.</organization>
+      <organizationUrl>https://www.eventium.ai/contact</organizationUrl>
+    </developer>
+  </developers>
+
+  <properties>
+    <kotlin.version>2.0.21</kotlin.version>
+    <junit.version>5.11.4</junit.version>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.jetbrains.kotlin</groupId>
+      <artifactId>kotlin-stdlib</artifactId>
+      <version>${kotlin.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <sourceDirectory>src/main/kotlin</sourceDirectory>
+    <testSourceDirectory>src/test/kotlin</testSourceDirectory>
+    <plugins>
+      <plugin>
+        <groupId>org.jetbrains.kotlin</groupId>
+        <artifactId>kotlin-maven-plugin</artifactId>
+        <version>${kotlin.version}</version>
+        <executions>
+          <execution>
+            <id>compile</id>
+            <phase>compile</phase>
+            <goals><goal>compile</goal></goals>
+          </execution>
+          <execution>
+            <id>test-compile</id>
+            <phase>test-compile</phase>
+            <goals><goal>test-compile</goal></goals>
+            <configuration>
+              <!-- examples/ is compiled with the tests and RUN by
+                   ExamplesTest. An example that no longer compiles is the
+                   cheapest documentation defect to ship and the most
+                   expensive to find, because whoever hits it concludes the
+                   SDK is broken. -->
+              <sourceDirs>
+                <sourceDir>src/test/kotlin</sourceDir>
+                <sourceDir>examples</sourceDir>
+              </sourceDirs>
+            </configuration>
+          </execution>
+        </executions>
+        <configuration>
+          <jvmTarget>17</jvmTarget>
+          <args>
+            <!-- Warnings are defects that have not happened yet. -->
+            <arg>-Werror</arg>
+          </args>
+        </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.2</version>
+        <configuration>
+          <!-- The live suite needs a credential and a reachable gateway, so
+               it is excluded from the default build rather than skipped
+               silently inside the tests. -->
+          <excludedGroups>live</excludedGroups>
+        </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Implementation-Title>eventium-kotlin</Implementation-Title>
+              <Implementation-Version>0.1.0</Implementation-Version>
+              <Implementation-Vendor>Titan Virtual Corp.</Implementation-Vendor>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-source-plugin</artifactId>
+        <version>3.3.1</version>
+        <executions>
+          <execution>
+            <id>attach-sources</id>
+            <goals><goal>jar-no-fork</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- Apache-2.0 section 4(d): NOTICE must travel IN the artefact, not
+           only in the repository. -->
+      <resource>
+        <directory>${project.basedir}</directory>
+        <targetPath>META-INF</targetPath>
+        <includes>
+          <include>LICENSE</include>
+          <include>NOTICE</include>
+        </includes>
+      </resource>
+    </resources>
+  </build>
+
+  <profiles>
+    <profile>
+      <id>live</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <excludedGroups/>
+              <groups>live</groups>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A consumer that has never seen the SDK source tree.
+
+  Building inside the SDK module proves nothing about what the jar EXPORTS.
+  This resolves the installed artifact, so it is the only thing that tests
+  `internal` visibility and the embedded resource layout the way a real
+  caller meets them.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>ai.eventium.ci</groupId>
+  <artifactId>kotlin-consumer</artifactId>
+  <version>1.0</version>
+
+  <properties>
+    <kotlin.version>2.0.21</kotlin.version>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>ai.eventium</groupId>
+      <artifactId>eventium-kotlin</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <sourceDirectory>src/main/kotlin</sourceDirectory>
+    <plugins>
+      <plugin>
+        <groupId>org.jetbrains.kotlin</groupId>
+        <artifactId>kotlin-maven-plugin</artifactId>
+        <version>${kotlin.version}</version>
+        <executions>
+          <execution>
+            <id>compile</id>
+            <phase>compile</phase>
+            <goals><goal>compile</goal></goals>
+          </execution>
+        </executions>
+        <configuration><jvmTarget>17</jvmTarget></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <configuration><mainClass>ConsumerKt</mainClass></configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
