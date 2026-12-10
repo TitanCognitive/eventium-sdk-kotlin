@@ -22,7 +22,7 @@ import org.w3c.dom.Node
  *
  * Maven Central metadata is immutable per version, so a wrong link is
  * published for that version forever, and a package whose support link 404s
- * is the same class of defect as the `titanvx_sdk` example that named a
+ * is the same class of defect as an earlier example that named a
  * package existing nowhere.
  *
  * URLs are checked twice: OFFLINE against an allow-list carrying each
@@ -218,7 +218,7 @@ class PackageMetadataTest {
     @Test
     fun `the readme does not claim the package is installable`() {
         // It is not published to Maven Central, and a README that says it is
-        // is the `titanvx_sdk` defect in a new language.
+        // is that same defect in a new language.
         val readme = File("README.md").readText()
         assertTrue("ai.eventium" in readme && "eventium-kotlin" in readme)
         assertTrue(
