@@ -105,7 +105,12 @@ object ChatStreaming {
         val message = args.firstOrNull() ?: "Say hello in one short sentence."
 
         Eventium().use { client ->
-            client.chat.stream(message).use { stream ->
+            client.chat.stream(
+                message,
+                threadId = client.chat.createThread(
+                    clientThreadId = java.util.UUID.randomUUID().toString(),
+                )["id"] as String,
+            ).use { stream ->
                 try {
                     for (event in stream.events()) print(event.text)
                     println()

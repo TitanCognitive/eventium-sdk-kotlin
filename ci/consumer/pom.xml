@@ -23,7 +23,13 @@
     <dependency>
       <groupId>ai.eventium</groupId>
       <artifactId>eventium-kotlin</artifactId>
-      <version>0.1.0-SNAPSHOT</version>
+      <!-- Supplied by .gitea/workflows/sdk-kotlin.yml from the SDK pom's own
+           project.version. NO DEFAULT on purpose: a hardcoded 0.1.0-SNAPSHOT
+           here went stale at the release de-SNAPSHOT and this check could not
+           resolve the artifact at all. An absent property fails the build with
+           a message naming this line, which is better than a wrong version
+           that resolves. -->
+      <version>${eventium.sdk.version}</version>
     </dependency>
   </dependencies>
 

@@ -65,8 +65,8 @@ class LiveTest {
         // of the whole document.
         anonymous().use { client ->
             val pinnedPaths = Contract.paths().keys
-            assertEquals(34, pinnedPaths.size)
-            assertEquals("2026-08-11", client.contractVersion)
+            assertEquals(37, pinnedPaths.size)
+            assertEquals("2026-12-10.1", client.contractVersion)
         }
     }
 
@@ -163,7 +163,12 @@ class LiveTest {
     fun `a chat turn streams to a terminal event`() {
         assumeTrue(liveKey.isNotEmpty(), "EVENTIUM_API_KEY is not set")
         authorised().use { client ->
-            client.chat.stream("Reply with the single word: ok").use { stream ->
+            client.chat.stream(
+                "Reply with the single word: ok",
+                threadId = client.chat.createThread(
+                    clientThreadId = java.util.UUID.randomUUID().toString(),
+                )["id"] as String,
+            ).use { stream ->
                 val text = stream.text()
                 assertTrue(stream.completed, "the turn did not reach a terminal event")
                 assertTrue(text.isNotEmpty(), "a completed turn produced no text")

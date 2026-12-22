@@ -22,6 +22,12 @@ public object Page {
     public val COLLECTION_KEYS: List<String> = listOf(
         "items", "data", "results", "threads", "scopes", "tools",
         "skills", "endpoints", "deliveries", "events", "listings", "keys",
+        // api_key_scopes/models added 2026-12-02 with the 37/42 re-pin; appended, never inserted.
+        "api_key_scopes", "models",
+        // access_overlays/privileged_grants added for the 2026-12-09.3 re-pin:
+        // CapabilityDocumentV1 (GET /api/me/capabilities) gained them; append so a
+        // 200 never reads as []. SDK-DEFECT-01. Appended, never inserted.
+        "access_overlays", "privileged_grants",
     )
 
     private val CURSOR_KEYS = listOf("next_cursor", "nextCursor", "cursor", "next")

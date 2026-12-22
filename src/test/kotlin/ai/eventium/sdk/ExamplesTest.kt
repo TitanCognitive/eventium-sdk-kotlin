@@ -123,6 +123,16 @@ class ExamplesTest {
     @Test
     fun `the streaming example completes a turn`() {
         MockGateway().use { gateway ->
+            // The example creates a thread before streaming, because a turn
+            // requires one -- so the first enqueued reply is the thread, not
+            // the stream. Before 2026-12-11 the example streamed with no
+            // thread at all, which is a request the gateway refuses.
+            gateway.enqueue(
+                MockGateway.Reply(
+                    201,
+                    """{"thread":{"id":"1e67bd79-0780-444c-ab6a-5c47844d2f86"}}""",
+                )
+            )
             gateway.enqueue(
                 MockGateway.ndjson(
                     """{"type":"response.delta","data":{"delta":"hel"},"sequence":1,"event_id":"e1"}""",
@@ -145,6 +155,16 @@ class ExamplesTest {
         // the turn did not. An example that exits 0 here would teach the
         // exact mistake the SDK exists to prevent.
         MockGateway().use { gateway ->
+            // The example creates a thread before streaming, because a turn
+            // requires one -- so the first enqueued reply is the thread, not
+            // the stream. Before 2026-12-11 the example streamed with no
+            // thread at all, which is a request the gateway refuses.
+            gateway.enqueue(
+                MockGateway.Reply(
+                    201,
+                    """{"thread":{"id":"1e67bd79-0780-444c-ab6a-5c47844d2f86"}}""",
+                )
+            )
             gateway.enqueue(
                 MockGateway.ndjson(
                     """{"type":"response.delta","data":{"delta":"half an ans"},"sequence":1,"event_id":"e1"}"""

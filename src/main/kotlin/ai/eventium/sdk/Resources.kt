@@ -4,7 +4,7 @@ package ai.eventium.sdk
  * The twelve API namespaces.
  *
  * Every published operation a server-to-server client can use -- 30 of the
- * contract's 39. The nine `auth_flow` operations are excluded on purpose:
+ * contract's 42 (39 before the Developer Agent Gateway landed on 2026-12-02). The nine `auth_flow` operations are excluded on purpose:
  * they are browser session flows, and wrapping them would imply a
  * server-side client can complete them.
  *
@@ -208,9 +208,26 @@ public object Resources {
          * `POST /api/chat/threads`
          *
          * `clientThreadId` is minted by the CALLER and is how a retried
-         * create is deduplicated. It is a body field, not an
-         * `Idempotency-Key` header -- the rest of the family settled on that
-         * and a header here would make the two disagree.
+         * create is deduplicated server-side. It is a body field.
+         *
+         * This note previously added that an `Idempotency-Key` header was NOT
+         * sent because "the rest of the family settled on that". **Corrected
+         * 2026-12-11: the family had settled wrongly and the gateway refuses a
+         * request without the header** -- 422 VALIDATION_FAILED,
+         * details.field = "Idempotency-Key", measured against production. The
+         * header is now set by the transport for every unsafe method, so this
+         * operation and every other one carry it whether or not anyone
+         * remembered to list them.
+         */
+        /**
+         * `POST /api/chat/threads`
+         *
+         * The returned map is the THREAD, unwrapped from the envelope the
+         * gateway sends. Measured against production 2026-12-11, the response is
+         * `{"schema_version":"1.0","thread":{...,"id":"<uuid>"}}`, so returning
+         * the outer object -- which this did until now -- gives a caller a map
+         * whose `["id"]` is null on every successful create. The call works, the
+         * thread exists, and the id is missing, so nothing reports it.
          */
         public fun createThread(
             mode: String = "single",
@@ -219,7 +236,8 @@ public object Resources {
             workspaceId: String? = null,
             projectId: String? = null,
             channelId: String? = null,
-        ): Map<String, Any?> = client.requestObject(
+        ): Map<String, Any?> = unwrapThread(
+            client.requestObject(
             "POST",
             Paths.CHAT_THREADS,
             body = buildMap {
@@ -233,7 +251,21 @@ public object Resources {
                 if (projectId != null) put("project_id", Validate.uuid(projectId, "projectId"))
                 if (channelId != null) put("channel_id", Validate.uuid(channelId, "channelId"))
             },
+            )
         )
+
+        /**
+         * Unwrap the `thread` envelope the gateway actually returns.
+         *
+         * Both shapes are accepted rather than only the nested one: several
+         * fixtures return the thread flat, and a reader that handles one shape
+         * of a response it did not construct is waiting for the other shape.
+         */
+        private fun unwrapThread(payload: Map<String, Any?>): Map<String, Any?> {
+            @Suppress("UNCHECKED_CAST")
+            val nested = payload["thread"] as? Map<String, Any?>
+            return nested ?: payload
+        }
 
         /**
          * `POST /api/chat/stream` -- one governed turn, as NDJSON.
@@ -245,24 +277,75 @@ public object Resources {
          * @param lastEventId RESUMES an interrupted turn rather than
          *   re-running it, so the model is not asked the same thing twice.
          */
+        /**
+         * `threadId` is REQUIRED and `mode` is the STREAM enum, not the thread one.
+         *
+         * REWRITTEN 2026-12-11 because every earlier build of this method
+         * produced a request the gateway rejects outright. It sent
+         * `{"message": "<text>"}` plus an optional `thread_id`; walked against
+         * production, the gateway answers `422 "message must be an object."` and
+         * then names each further missing field in turn. The required set is
+         * `schema_version`, `thread_id`, `client_request_id`, `message` as an
+         * object whose `id` is a UUID, and `mode` -- at which point the request
+         * passes validation and reaches the application. `message.id` is
+         * required by the server and is NOT surfaced at the top level of the
+         * published schema, so a reader of the contract alone would not know to
+         * send it.
+         *
+         * Re-send the SAME `clientRequestId` when resuming with `lastEventId`.
+         * An unknown value on reconnect makes the server dispatch a second
+         * execution instead of re-attaching to the first -- a silent duplicate
+         * run rather than a visible error.
+         */
         public fun stream(
             message: String,
-            threadId: String? = null,
+            threadId: String,
+            mode: String = "auto",
+            clientRequestId: String? = null,
+            messageId: String? = null,
             workspaceId: String? = null,
             projectId: String? = null,
             channelId: String? = null,
             lastEventId: String? = null,
-        ): ChatStream = client.stream(
-            Paths.CHAT_STREAM,
-            buildMap {
-                put("message", Validate.text(message, "message"))
-                if (threadId != null) put("thread_id", Validate.text(threadId, "threadId"))
-                if (workspaceId != null) put("workspace_id", Validate.uuid(workspaceId, "workspaceId"))
-                if (projectId != null) put("project_id", Validate.uuid(projectId, "projectId"))
-                if (channelId != null) put("channel_id", Validate.uuid(channelId, "channelId"))
-            },
-            lastEventId,
-        )
+        ): ChatStream {
+            require(mode in STREAM_MODES) {
+                "mode must be one of $STREAM_MODES, received $mode"
+            }
+            return client.stream(
+                Paths.CHAT_STREAM,
+                buildMap {
+                    put("schema_version", "1.0")
+                    put("thread_id", Validate.uuid(threadId, "threadId"))
+                    put(
+                        "client_request_id",
+                        clientRequestId?.let { Validate.uuid(it, "clientRequestId") }
+                            ?: java.util.UUID.randomUUID().toString(),
+                    )
+                    put(
+                        "message",
+                        mapOf(
+                            "id" to (messageId?.let { Validate.uuid(it, "messageId") }
+                                ?: java.util.UUID.randomUUID().toString()),
+                            "content" to Validate.text(message, "message"),
+                        ),
+                    )
+                    put("mode", mode)
+                    if (workspaceId != null) put("workspace_id", Validate.uuid(workspaceId, "workspaceId"))
+                    if (projectId != null) put("project_id", Validate.uuid(projectId, "projectId"))
+                    if (channelId != null) put("channel_id", Validate.uuid(channelId, "channelId"))
+                },
+                lastEventId,
+            )
+        }
+
+        private companion object {
+            /**
+             * The `mode` enum of `POST /api/chat/stream`, a DIFFERENT closed set
+             * from thread creation's `single`/`multi`. Conflating the two sends
+             * `"single"` to an operation that accepts none of it.
+             */
+            val STREAM_MODES: Set<String> = setOf("auto", "write", "rule")
+        }
     }
 
     /** The hosted MCP tool catalogue, as the REST gateway exposes it. */

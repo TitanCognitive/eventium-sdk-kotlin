@@ -167,7 +167,22 @@ public class Eventium @JvmOverloads constructor(
 
         while (true) {
             val builder = HttpRequest.newBuilder(uri).timeout(options.requestTimeout)
-            for ((name, value) in headerLines("application/json", idempotencyKey)) {
+            // The gateway requires Idempotency-Key on EVERY mutating operation,
+            // not only on the five the published contract marks required.
+            // Measured 2026-12-11: POST /api/chat/threads without it answers
+            // 422 VALIDATION_FAILED, details.field = "Idempotency-Key". The
+            // server's IdempotencyService.claim defaults to required=true at
+            // ~30 call sites, 21 of which build their path at runtime, so the
+            // surface cannot be enumerated from outside. Minting here covers
+            // operations nobody listed and ones the server adds later.
+            //
+            // `idempotencyKey` stays the CALLER's value and is the ONLY thing
+            // RetryPolicy sees. Merging the two would make every POST on every
+            // path retryable in one step -- a second write, not a replay.
+            val wireIdempotencyKey = idempotencyKey.takeUnless { it.isNullOrEmpty() }
+                ?: if (method.uppercase() in RetryPolicy.SAFE_METHODS) null
+                else java.util.UUID.randomUUID().toString()
+            for ((name, value) in headerLines("application/json", wireIdempotencyKey)) {
                 builder.header(name, value)
             }
             if (body != null) {

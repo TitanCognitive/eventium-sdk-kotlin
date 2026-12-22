@@ -18,7 +18,7 @@ the README.
 
 - A client for every operation in the published Eventium developer contract
   that a server-to-server caller can use — 30 of 39, across twelve
-  namespaces — with the contract pinned at `2026-08-11` and vendored
+  namespaces — with the contract pinned at `2026-12-09.3` and vendored
   byte-identical to the shared snapshot, asserted by a test.
 - **One runtime dependency, `kotlin-stdlib`.** Transport is `java.net.http`,
   JSON is hand-written, and a test asserts nothing else is on the default
@@ -53,10 +53,9 @@ the README.
 - No coroutines. `kotlinx-coroutines` is a version constraint a client
   library should not impose; `withContext(Dispatchers.IO)` is one line and
   keeps the choice of dispatcher with the caller.
-- `<scm>` names the public GitHub repository. Maven Central requires an SCM
-  URL to publish; the OD-7 SCM half is resolved now the repo is public (the
-  earlier absence was a self-hosted Gitea that answered 303). A test pins it
-  present. Namespace + GPG key remain the owner-exclusive OD-7 prerequisites.
+- No `<scm>` block in the POM. Maven Central requires one to publish and the
+  canonical repository is not publicly reachable, so a guess there would be
+  immutable and wrong. A test keeps it absent (OD-7).
 
 ### Not yet verified
 

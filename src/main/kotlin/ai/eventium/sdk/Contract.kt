@@ -33,7 +33,7 @@ public object Contract {
      */
     public val snapshot: Map<String, Any?> by lazy { load() }
 
-    /** The `info.version` of the pinned contract, e.g. `2026-08-11`. */
+    /** The `info.version` of the pinned contract, e.g. `2026-12-10.1`. */
     @JvmStatic
     public fun version(): String = Json.string(Json.obj(snapshot, "info"), "version") ?: ""
 

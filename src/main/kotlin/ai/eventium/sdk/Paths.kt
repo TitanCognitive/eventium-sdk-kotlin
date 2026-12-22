@@ -38,6 +38,9 @@ internal object Paths {
     const val MEDIA_UPLOADS_INIT = "/api/media/uploads/init"
     const val WORKSPACE_AGENT_SELECTION = "/api/workspaces/{workspace_id}/agent-selection"
     const val WORKSPACE_MEMORY_SELECTION = "/api/workspaces/{workspace_id}/memory-selection"
+    const val DEV_AGENT_MODELS = "/api/dev/agent/models"
+    const val DEV_AGENT_TURN = "/api/dev/agent/turn"
+    const val DEVELOPER_MCP_TEST_CATALOG = "/api/developer/mcp-test/catalog"
 
     /**
      * The table, for the coverage and cross-language tests.
@@ -80,6 +83,9 @@ internal object Paths {
         "media_uploads_init" to MEDIA_UPLOADS_INIT,
         "workspace_agent_selection" to WORKSPACE_AGENT_SELECTION,
         "workspace_memory_selection" to WORKSPACE_MEMORY_SELECTION,
+        "dev_agent_models" to DEV_AGENT_MODELS,
+        "dev_agent_turn" to DEV_AGENT_TURN,
+        "developer_mcp_test_catalog" to DEVELOPER_MCP_TEST_CATALOG,
     )
 
     /** Look a path up by its table name, failing loudly on a typo. */

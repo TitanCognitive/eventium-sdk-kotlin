@@ -2,6 +2,7 @@ package ai.eventium.sdk
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -193,13 +194,23 @@ class ClientTest {
     }
 
     @Test
-    fun `a thread create mints a client thread id in the body not a header`() {
+    fun `a thread create sends BOTH a client thread id and an idempotency header`() {
+        // RENAMED AND INVERTED 2026-12-11. The old name was
+        // "...in the body not a header" and it asserted the header was
+        // ABSENT -- it encoded the defect as the expectation, so it would
+        // have failed the fix and passed the bug. The two are not
+        // alternatives: clientThreadId deduplicates the THREAD server-side,
+        // and Idempotency-Key is what the gateway requires before it will
+        // process the request at all (422 VALIDATION_FAILED,
+        // details.field = "Idempotency-Key", measured against production).
         MockGateway().use { gateway ->
             gateway.enqueue(MockGateway.Reply(200, """{"id":"t1"}"""))
             gateway.client().chat.createThread(clientThreadId = "ct-1", title = "hello")
 
             val request = gateway.onlyRequest()
-            assertNull(request.header("Idempotency-Key"))
+            val minted = request.header("Idempotency-Key")
+            assertNotNull(minted, "no Idempotency-Key was sent on a POST")
+            assertTrue(minted!!.isNotEmpty(), "the minted key was empty")
             assertTrue(""""client_thread_id":"ct-1"""" in request.body)
             assertTrue(""""mode":"single"""" in request.body)
         }
@@ -276,7 +287,7 @@ class ClientTest {
     @Test
     fun `the contract version is reported without a network call`() {
         MockGateway().use { gateway ->
-            assertEquals("2026-08-11", gateway.client().contractVersion)
+            assertEquals("2026-12-10.1", gateway.client().contractVersion)
             assertEquals(0, gateway.requests().size)
         }
     }

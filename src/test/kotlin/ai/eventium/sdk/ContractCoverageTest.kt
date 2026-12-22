@@ -157,8 +157,9 @@ class ContractCoverageTest {
     fun `the contract publishes thirty four paths`() {
         // Pinned deliberately. A changed count is a contract change, which is
         // a decision rather than something to absorb silently.
-        assertEquals(34, Contract.paths().size)
-        assertEquals("2026-08-11", Contract.version())
+        // 37 since 2026-12-02: the contract grew to 37 paths / 42 operations on 2026-12-02 (Developer Agent Gateway)
+        assertEquals(37, Contract.paths().size)
+        assertEquals("2026-12-10.1", Contract.version())
     }
 
     @Test

@@ -62,6 +62,17 @@
   </developers>
 
   <properties>
+    <!-- The source commit the artifact was built from. Maven declares NO commit by
+         default: a POM's <scm> block names the REPOSITORY, not the REVISION, and a
+         plain `mvn deploy` records no sha anywhere. So these artifacts would have gone
+         to Maven Central naming no commit, and Central permits deprecation but never
+         unpublish, so such an artifact is untraceable permanently, from first upload.
+         Supplied at publish time: -Dgit.commit=$(git rev-parse HEAD). It defaults to
+         `unknown` so an ordinary `mvn package` still builds, and the publish gate
+         refuses an upload that would carry `unknown`. Build tolerates; publish refuses.
+         An entry rather than buildnumber-maven-plugin because manifestEntries is
+         already wired here, so this needs no new plumbing. -->
+    <git.commit>unknown</git.commit>
     <kotlin.version>2.0.21</kotlin.version>
     <junit.version>5.11.4</junit.version>
     <maven.compiler.release>17</maven.compiler.release>
@@ -145,6 +156,7 @@
               <Implementation-Title>eventium-kotlin</Implementation-Title>
               <Implementation-Version>0.1.0</Implementation-Version>
               <Implementation-Vendor>Titan Virtual Corp.</Implementation-Vendor>
+              <Git-Commit>${git.commit}</Git-Commit>
             </manifestEntries>
           </archive>
         </configuration>
@@ -191,6 +203,76 @@
             <configuration>
               <excludedGroups/>
               <groups>live</groups>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <!-- Maven Central publication. OPT-IN (`mvn -Prelease deploy`): an
+           ordinary build never needs a signing key or hangs on a pinentry
+           prompt. Full procedure, security model and owner-exclusive
+           prerequisites: docs/RELEASE-MAVEN-CENTRAL.md.
+
+           Three things a Central release needs that the default build does not:
+           a Kotlin API-docs ("javadoc") jar, a detached GPG signature on every
+           artifact, and an upload to the Central Portal. The signing key is
+           owner-held (an identity assertion about the publisher): generated
+           offline, public half on the keyservers, only an exported subkey ever
+           on a build host, and never on a shared/dind-sharing runner. No
+           credential or passphrase lives in this file — both come from the
+           machine's ~/.m2/settings.xml (server id `central`, gpg passphrase). -->
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <!-- Kotlin has no javadoc; Dokka produces the -javadoc.jar that
+                 Central requires, from the Kotlin API instead. -->
+            <groupId>org.jetbrains.dokka</groupId>
+            <artifactId>dokka-maven-plugin</artifactId>
+            <version>1.9.20</version>
+            <executions>
+              <execution>
+                <id>dokka-javadoc-jar</id>
+                <phase>package</phase>
+                <goals><goal>javadocJar</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.7</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals><goal>sign</goal></goals>
+              </execution>
+            </executions>
+            <configuration>
+              <!-- loopback pinentry so a non-interactive deploy does not hang;
+                   select the subkey with -Dgpg.keyname=<subkey-id>! -->
+              <gpgArguments>
+                <arg>--pinentry-mode</arg>
+                <arg>loopback</arg>
+              </gpgArguments>
+            </configuration>
+          </plugin>
+
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.7.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <!-- Review-then-release in the Portal, not auto-publish: a first
+                   publication under a new namespace should be looked at. -->
+              <autoPublish>false</autoPublish>
+              <waitUntil>validated</waitUntil>
             </configuration>
           </plugin>
         </plugins>

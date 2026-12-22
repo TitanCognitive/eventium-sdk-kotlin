@@ -27,11 +27,11 @@ dependencies {
 }
 ```
 
-**Not yet on Maven Central.** `0.1.0` is pre-release. Two owner-exclusive
-prerequisites remain (OD-7): the `ai.eventium` namespace verification and a
-published GPG signing key. The third — a reachable `<scm>` URL — is now
-RESOLVED: the POM names the public GitHub repository, and a test pins it
-present.
+**Not yet.** The artefact is not published to Maven Central, and no Eventium
+surface claims it is. `0.1.0` is pre-release. Publishing is blocked on the
+`ai.eventium` namespace claim and on a reachable `<scm>` URL (OD-7) — the POM
+omits `<scm>` deliberately, and a test keeps it absent until there is a real
+one.
 
 ## Configuring
 
